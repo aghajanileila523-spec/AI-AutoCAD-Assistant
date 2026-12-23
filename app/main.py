@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 
-from app.commands import DrawingOperation, parse_persian_command
+from app.commands import DrawingOperation, parse_persian_commands
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -28,28 +28,31 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("دستیار فارسی AutoCAD")
-        self.resize(680, 500)
-        self.operation: DrawingOperation | None = None
+        self.resize(760, 620)
+        self.operations: list[DrawingOperation] = []
+        self.next_operation = 0
+        self.drawing_name: str | None = None
 
         root = QWidget()
         layout = QVBoxLayout(root)
         intro = QLabel(
-            "دستور ترسیمی را فارسی بنویسید. در این نسخه، تبدیل دستورها قانون‌محور است "
+            "هر دستور را در یک خط بنویسید. برنامه تا ۵۰ عملیات را به ترتیب بررسی می‌کند؛ "
+            "هر مرحله جداگانه تأیید می‌شود. تبدیل دستورها در این نسخه قانون‌محور است "
             "و هنوز از مدل هوش مصنوعی استفاده نمی‌کند."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        layout.addWidget(QLabel("دستور شما:"))
+        layout.addWidget(QLabel("دستورهای شما (هر خط یک عملیات):"))
         self.command_input = QPlainTextEdit()
         self.command_input.setPlaceholderText(
-            "مثال‌ها:\nخط از 0,0 تا 100,0\nمستطیل از 0,0 تا 100,50\nدایره مرکز 50,50 شعاع 20"
+            "خط از 0,0 تا 100,0\nمستطیل از 0,0 تا 100,50\nدایره مرکز 50,50 شعاع 20"
         )
-        self.command_input.setMaximumHeight(120)
+        self.command_input.setMaximumHeight(160)
         layout.addWidget(self.command_input)
 
         buttons = QHBoxLayout()
-        self.preview_button = QPushButton("بررسی و پیش‌نمایش")
+        self.preview_button = QPushButton("بررسی و پیش‌نمایش صف")
         self.preview_button.clicked.connect(self.preview)
         buttons.addWidget(self.preview_button)
 
@@ -57,26 +60,27 @@ class MainWindow(QMainWindow):
         self.connect_button.clicked.connect(self.check_connection)
         buttons.addWidget(self.connect_button)
 
-        self.execute_button = QPushButton("تأیید و ترسیم")
+        self.execute_button = QPushButton("تأیید و ترسیم مورد بعدی")
         self.execute_button.setEnabled(False)
-        self.execute_button.clicked.connect(self.execute)
+        self.execute_button.clicked.connect(self.execute_next)
         buttons.addWidget(self.execute_button)
         layout.addLayout(buttons)
 
-        self.stop_button = QPushButton("توقف / لغو عملیات بعدی")
+        self.stop_button = QPushButton("توقف صف")
         self.stop_button.clicked.connect(self.stop)
         self.stop_button.setEnabled(False)
         layout.addWidget(self.stop_button)
 
-        layout.addWidget(QLabel("وضعیت و پیش‌نمایش:"))
+        layout.addWidget(QLabel("وضعیت صف و پیش‌نمایش:"))
         self.status = QPlainTextEdit()
         self.status.setReadOnly(True)
         layout.addWidget(self.status)
 
         warning = QLabel(
-            "ایمنی: ابتدا یک فایل جدید و آزمایشی مانند AI_TEST.dwg باز کنید. "
-            "توقف فقط از ارسال عملیات بعدی جلوگیری می‌کند؛ فرمانی که به AutoCAD ارسال شده "
-            "ممکن است قابل لغو فوری نباشد."
+            "ایمنی: فقط روی فایل آزمایشی مانند AI_TEST.dwg اجرا کنید. "
+            "نام نقشه هنگام شروع صف ثبت می‌شود و اگر سند فعال عوض شود، ادامه صف متوقف خواهد شد. "
+            "توقف صف فرمانی را که قبلاً به AutoCAD ارسال شده تضمینی لغو نمی‌کند؛ "
+            "برای قطع فرمان جاری در خود AutoCAD از Esc استفاده کنید."
         )
         warning.setWordWrap(True)
         warning.setStyleSheet("color: #9a5b00;")
@@ -85,82 +89,123 @@ class MainWindow(QMainWindow):
 
     def preview(self):
         try:
-            self.operation = parse_persian_command(self.command_input.toPlainText().strip())
+            self.operations = parse_persian_commands(self.command_input.toPlainText())
+            self.next_operation = 0
+            self.drawing_name = None
+            lines = [
+                f"{index + 1}. {operation.description}"
+                for index, operation in enumerate(self.operations)
+            ]
             self.status.setPlainText(
-                "عملیات شناسایی شد:\n"
-                + self.operation.description
-                + "\n\nفرمان محدود و تولیدشده:\n"
-                + self.operation.autocad_command()
-                + "\n\nبرای اجرا، اتصال AutoCAD را بررسی کنید و سپس «تأیید و ترسیم» را بزنید."
+                f"صف معتبر است: {len(self.operations)} عملیات\n\n"
+                + "\n".join(lines)
+                + "\n\nبرای شروع، اتصال AutoCAD را بررسی کنید؛ سپس هر بار "
+                "«تأیید و ترسیم مورد بعدی» را بزنید."
             )
             self.execute_button.setEnabled(True)
             self.stop_button.setEnabled(True)
         except Exception as exc:
-            self.operation = None
+            self.operations = []
+            self.next_operation = 0
+            self.drawing_name = None
             self.execute_button.setEnabled(False)
             self.stop_button.setEnabled(False)
-            self.status.setPlainText(f"خطا: {exc}")
+            self.status.setPlainText(f"خطا در صف: {exc}")
 
     def check_connection(self):
         try:
             _app, doc = get_active_autocad_document()
             self.status.setPlainText(f"اتصال برقرار است.\nنقشه فعال: {doc.Name}")
-            self.execute_button.setEnabled(self.operation is not None)
+            self.execute_button.setEnabled(bool(self.operations))
         except Exception as exc:
             self.status.setPlainText(str(exc))
             self.execute_button.setEnabled(False)
 
-    def execute(self):
-        # Always parse the current text again: never execute a stale preview.
-        try:
-            operation = parse_persian_command(self.command_input.toPlainText().strip())
-        except Exception as exc:
-            self.operation = None
+    def execute_next(self):
+        if self.next_operation >= len(self.operations):
+            self.status.setPlainText("همه عملیات صف ارسال شده‌اند.")
             self.execute_button.setEnabled(False)
-            self.status.setPlainText(f"دستور فعلی معتبر نیست و اجرا نشد: {exc}")
+            self.stop_button.setEnabled(False)
             return
 
-        self.operation = operation
+        # Re-parse the entire input to prevent executing a stale or edited queue.
+        try:
+            current_operations = parse_persian_commands(self.command_input.toPlainText())
+        except Exception as exc:
+            self.stop()
+            self.status.setPlainText(f"صف فعلی معتبر نیست؛ هیچ عملیات جدیدی اجرا نشد: {exc}")
+            return
+
+        if current_operations != self.operations:
+            self.stop()
+            self.status.setPlainText(
+                "متن دستورها پس از پیش‌نمایش تغییر کرده است. صف قبلی اجرا نشد؛ "
+                "دوباره «بررسی و پیش‌نمایش صف» را بزنید."
+            )
+            return
+
         try:
             _app, doc = get_active_autocad_document()
         except Exception as exc:
             self.status.setPlainText(str(exc))
-            self.execute_button.setEnabled(False)
             return
 
+        if self.drawing_name is None:
+            self.drawing_name = doc.Name
+        elif doc.Name != self.drawing_name:
+            self.stop()
+            self.status.setPlainText(
+                f"سند فعال عوض شده است (سند شروع صف: {self.drawing_name}، "
+                f"سند فعلی: {doc.Name}). ادامه صف برای جلوگیری از ترسیم در نقشه اشتباه متوقف شد."
+            )
+            return
+
+        operation = self.operations[self.next_operation]
         answer = QMessageBox.question(
             self,
-            "تأیید ترسیم",
+            f"تأیید عملیات {self.next_operation + 1} از {len(self.operations)}",
             f"این عملیات در نقشه فعال زیر اجرا شود؟\n\n{doc.Name}\n\n"
             f"{operation.description}\n\n"
-            "قبل از تأیید، مطمئن شوید همین نقشه آزمایشی فعال است.",
+            "برای هر عملیات باید جداگانه تأیید کنید.",
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )
         if answer != QMessageBox.Yes:
-            self.status.setPlainText("اجرا به درخواست کاربر لغو شد.")
+            self.stop()
+            self.status.setPlainText("صف به درخواست کاربر متوقف شد؛ عملیات تأییدنشده ارسال نشد.")
             return
 
         try:
-            # The command is generated only by the restricted geometry parser.
             doc.SendCommand(operation.autocad_command())
-            self.status.setPlainText(
-                f"فرمان به نقشه «{doc.Name}» ارسال شد.\n"
-                "نتیجه را در پنجره AutoCAD بررسی کنید. برای عملیات بعدی دوباره پیش‌نمایش بگیرید."
-            )
-            self.execute_button.setEnabled(False)
-            self.stop_button.setEnabled(False)
-            self.operation = None
+            self.next_operation += 1
+            if self.next_operation == len(self.operations):
+                self.status.setPlainText(
+                    f"همه {len(self.operations)} عملیات به نقشه «{doc.Name}» ارسال شدند. "
+                    "نتیجه را در AutoCAD بررسی کنید."
+                )
+                self.execute_button.setEnabled(False)
+                self.stop_button.setEnabled(False)
+            else:
+                self.status.setPlainText(
+                    f"عملیات {self.next_operation} از {len(self.operations)} ارسال شد.\n"
+                    f"مرحله بعد: {self.operations[self.next_operation].description}\n"
+                    "برای ادامه، دوباره دکمه «تأیید و ترسیم مورد بعدی» را بزنید؛ "
+                    "یا صف را متوقف کنید."
+                )
         except Exception as exc:
-            self.status.setPlainText(f"ارسال فرمان ناموفق بود: {exc}")
+            self.stop()
+            self.status.setPlainText(f"ارسال فرمان ناموفق بود؛ صف متوقف شد: {exc}")
 
     def stop(self):
-        self.operation = None
+        remaining = max(0, len(self.operations) - self.next_operation)
+        self.operations = []
+        self.next_operation = 0
+        self.drawing_name = None
         self.execute_button.setEnabled(False)
         self.stop_button.setEnabled(False)
         self.status.setPlainText(
-            "عملیات بعدی لغو شد. اگر فرمانی قبلاً به AutoCAD ارسال شده باشد، "
-            "این دکمه آن فرمان را از راه دور متوقف نمی‌کند؛ در صورت نیاز در خود AutoCAD کلید Esc را بزنید."
+            f"صف متوقف شد؛ {remaining} عملیات ارسال‌نشده لغو شدند. "
+            "فرمان‌هایی که قبلاً به AutoCAD ارسال شده‌اند ممکن است همچنان در حال اجرا باشند."
         )
 
 
