@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class DrawingOperation:
+    kind: str
+    values: tuple[float, ...]
+    description: str
+
+    def autocad_command(self) -> str:
+        def point(x: float, y: float) -> str:
+            return f"{x:.6f},{y:.6f}"
+
+        if self.kind == "line":
+            x1, y1, x2, y2 = self.values
+            return f"_.LINE\n{point(x1, y1)}\n{point(x2, y2)}\n\n"
+        if self.kind == "rectangle":
+            x1, y1, x2, y2 = self.values
+            return f"_.RECTANG\n{point(x1, y1)}\n{point(x2, y2)}\n"
+        if self.kind == "circle":
+            x, y, radius = self.values
+            return f"_.CIRCLE\n{point(x, y)}\n{radius:.6f}\n"
+        raise ValueError("عملیات پشتیبانی‌نشده است.")
+
+
+DIGIT_MAP = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def parse_persian_command(text: str) -> DrawingOperation:
+    normalized = text.translate(DIGIT_MAP).replace("٫", ".")
+    numbers = [float(item) for item in re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized)]
+    if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in numbers):
+        raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
+
+    if re.search(r"دایره|circle", normalized, re.IGNORECASE):
+        if len(numbers) != 3:
+            raise ValueError("نمونه: دایره مرکز 50,50 شعاع 20")
+        x, y, radius = numbers
+        if radius <= 0:
+            raise ValueError("شعاع دایره باید بزرگ‌تر از صفر باشد.")
+        return DrawingOperation("circle", (x, y, radius), f"دایره با مرکز ({x}, {y}) و شعاع {radius}")
+
+    if re.search(r"مستطیل|چهارگوش|rectangle", normalized, re.IGNORECASE):
+        if len(numbers) != 4:
+            raise ValueError("نمونه: مستطیل از 0,0 تا 100,50")
+        x1, y1, x2, y2 = numbers
+        if x1 == x2 or y1 == y2:
+            raise ValueError("عرض و ارتفاع مستطیل نباید صفر باشند.")
+        return DrawingOperation("rectangle", (x1, y1, x2, y2), f"مستطیل از ({x1}, {y1}) تا ({x2}, {y2})")
+
+    if re.search(r"خط|لاین|line", normalized, re.IGNORECASE):
+        if len(numbers) != 4:
+            raise ValueError("نمونه: خط از 0,0 تا 100,0")
+        x1, y1, x2, y2 = numbers
+        if x1 == x2 and y1 == y2:
+            raise ValueError("ابتدا و انتهای خط نباید یکسان باشند.")
+        return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
+
+    raise ValueError("فعلاً فقط «خط»، «مستطیل» و «دایره» پشتیبانی می‌شوند.")
