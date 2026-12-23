@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         self.next_operation = 0
         self.drawing_name: str | None = None
         self.connection_verified = False
+        self.verified_document_name: str | None = None
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -95,6 +96,7 @@ class MainWindow(QMainWindow):
             self.next_operation = 0
             self.drawing_name = None
             self.connection_verified = False
+            self.verified_document_name = None
             self.execute_button.setEnabled(False)
             self.stop_button.setEnabled(False)
             self.status.setPlainText("متن دستورها تغییر کرد؛ پیش‌نمایش قبلی باطل شد. دوباره صف را بررسی کنید.")
@@ -105,6 +107,7 @@ class MainWindow(QMainWindow):
             self.next_operation = 0
             self.drawing_name = None
             self.connection_verified = False
+            self.verified_document_name = None
             lines = [
                 f"{index + 1}. {operation.description}"
                 for index, operation in enumerate(self.operations)
@@ -129,10 +132,12 @@ class MainWindow(QMainWindow):
         try:
             _app, doc = get_active_autocad_document()
             self.connection_verified = True
+            self.verified_document_name = doc.Name
             self.status.setPlainText(f"اتصال برقرار است.\nنقشه فعال: {doc.Name}")
             self.execute_button.setEnabled(bool(self.operations))
         except Exception as exc:
             self.connection_verified = False
+            self.verified_document_name = None
             self.status.setPlainText(str(exc))
             self.execute_button.setEnabled(False)
 
@@ -167,6 +172,12 @@ class MainWindow(QMainWindow):
             _app, doc = get_active_autocad_document()
         except Exception as exc:
             self.status.setPlainText(str(exc))
+            return
+
+        if doc.Name != self.verified_document_name:
+            self.connection_verified = False
+            self.execute_button.setEnabled(False)
+            self.status.setPlainText("سند فعال پس از بررسی اتصال تغییر کرده است؛ دوباره اتصال AutoCAD را بررسی کنید.")
             return
 
         if self.drawing_name is None:
@@ -221,6 +232,7 @@ class MainWindow(QMainWindow):
         self.next_operation = 0
         self.drawing_name = None
         self.connection_verified = False
+        self.verified_document_name = None
         self.execute_button.setEnabled(False)
         self.stop_button.setEnabled(False)
         self.status.setPlainText(
