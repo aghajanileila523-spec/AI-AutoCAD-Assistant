@@ -60,6 +60,19 @@ class PersianCommandParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_persian_commands("\n".join(["خط از 0,0 تا 1,1"] * 3), max_operations=2)
 
+    def test_polyline_command_generation(self):
+        op = parse_persian_command("چندخطی از ۰,۰ تا ۱۰,۰ تا ۱۰,۱۰")
+        self.assertEqual(op.kind, "polyline")
+        self.assertEqual(
+            op.autocad_command(),
+            "_.PLINE\\n0.000000,0.000000\\n10.000000,0.000000\\n10.000000,10.000000\\n\\n",
+        )
+
+    def test_polyline_rejects_invalid_coordinates(self):
+        for command in ("چندخطی از 0,0", "چندخطی از 0,0 تا 0,0 تا 10,10"):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                parse_persian_command(command)
+
 
 if __name__ == "__main__":
     unittest.main()
