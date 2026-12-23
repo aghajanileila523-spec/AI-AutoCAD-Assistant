@@ -27,7 +27,7 @@ class DrawingOperation:
         if self.kind == "polyline":
             points = [point(self.values[i], self.values[i + 1])
                       for i in range(0, len(self.values), 2)]
-            return "_.PLINE\\n" + "\\n".join(points) + "\\n\\n"
+            return "_.PLINE\n" + "\n".join(points) + "\n\n"
         raise ValueError("عملیات پشتیبانی‌نشده است.")
 
 
