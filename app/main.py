@@ -112,7 +112,7 @@ class MainWindow(QMainWindow):
             self.connection_verified = False
             self.verified_document_name = None
             lines = [
-                f"{index + 1}. {operation.description}\\n"
+                f"{index + 1}. {operation.description}\n"
                 f"فرمان AutoCAD: {operation.autocad_command().rstrip()}"
                 for index, operation in enumerate(self.operations)
             ]
