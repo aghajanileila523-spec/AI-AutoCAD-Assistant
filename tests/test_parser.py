@@ -85,6 +85,18 @@ class PersianCommandParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_persian_command("قوس از 0,0 از 5,5 تا 10,10")
 
+    def test_linear_dimension_command(self):
+        op = parse_persian_command("اندازه‌گذاری از ۰,۰ تا ۱۰۰,۰ در ۵۰,۲۰")
+        self.assertEqual(op.kind, "dimension")
+        self.assertEqual(
+            op.autocad_command(),
+            "_.DIMLINEAR\n0.000000,0.000000\n100.000000,0.000000\n50.000000,20.000000\n",
+        )
+
+    def test_dimension_rejects_identical_points(self):
+        with self.assertRaises(ValueError):
+            parse_persian_command("اندازه‌گذاری از 10,10 تا 10,10 در 20,20")
+
 
 if __name__ == "__main__":
     unittest.main()
