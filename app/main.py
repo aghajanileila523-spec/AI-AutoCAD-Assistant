@@ -111,25 +111,41 @@ class MainWindow(QMainWindow):
             self.execute_button.setEnabled(False)
 
     def execute(self):
-        if self.operation is None:
-            self.preview()
-            if self.operation is None:
-                return
+        # Always parse the current text again: never execute a stale preview.
+        try:
+            operation = parse_persian_command(self.command_input.toPlainText().strip())
+        except Exception as exc:
+            self.operation = None
+            self.execute_button.setEnabled(False)
+            self.status.setPlainText(f"دستور فعلی معتبر نیست و اجرا نشد: {exc}")
+            return
+
+        self.operation = operation
+        try:
+            _app, doc = get_active_autocad_document()
+        except Exception as exc:
+            self.status.setPlainText(str(exc))
+            self.execute_button.setEnabled(False)
+            return
+
         answer = QMessageBox.question(
             self,
             "تأیید ترسیم",
-            f"این عملیات در نقشه فعال اجرا شود؟\n\n{self.operation.description}",
+            f"این عملیات در نقشه فعال زیر اجرا شود؟\n\n{doc.Name}\n\n"
+            f"{operation.description}\n\n"
+            "قبل از تأیید، مطمئن شوید همین نقشه آزمایشی فعال است.",
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )
         if answer != QMessageBox.Yes:
+            self.status.setPlainText("اجرا به درخواست کاربر لغو شد.")
             return
+
         try:
-            _app, doc = get_active_autocad_document()
-            command = self.operation.autocad_command()
-            doc.SendCommand(command)
+            # The command is generated only by the restricted geometry parser.
+            doc.SendCommand(operation.autocad_command())
             self.status.setPlainText(
-                "فرمان به AutoCAD ارسال شد.\n"
+                f"فرمان به نقشه «{doc.Name}» ارسال شد.\n"
                 "نتیجه را در پنجره AutoCAD بررسی کنید. برای عملیات بعدی دوباره پیش‌نمایش بگیرید."
             )
             self.execute_button.setEnabled(False)
