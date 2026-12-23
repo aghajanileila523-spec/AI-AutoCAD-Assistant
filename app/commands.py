@@ -61,3 +61,20 @@ def parse_persian_command(text: str) -> DrawingOperation:
         return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
 
     raise ValueError("فعلاً فقط «خط»، «مستطیل» و «دایره» پشتیبانی می‌شوند.")
+
+
+def parse_persian_commands(text: str, max_operations: int = 50) -> list[DrawingOperation]:
+    """Parse one drawing operation per non-empty line, preserving input order."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        raise ValueError("حداقل یک دستور ترسیمی وارد کنید.")
+    if len(lines) > max_operations:
+        raise ValueError(f"حداکثر {max_operations} عملیات در هر صف مجاز است.")
+
+    operations = []
+    for line_number, line in enumerate(lines, start=1):
+        try:
+            operations.append(parse_persian_command(line))
+        except ValueError as exc:
+            raise ValueError(f"خط {line_number}: {exc}") from exc
+    return operations
