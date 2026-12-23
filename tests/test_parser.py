@@ -65,7 +65,7 @@ class PersianCommandParserTests(unittest.TestCase):
         self.assertEqual(op.kind, "polyline")
         self.assertEqual(
             op.autocad_command(),
-            "_.PLINE\\n0.000000,0.000000\\n10.000000,0.000000\\n10.000000,10.000000\\n\\n",
+            "_.PLINE\n0.000000,0.000000\n10.000000,0.000000\n10.000000,10.000000\n\n",
         )
 
     def test_polyline_rejects_invalid_coordinates(self):
