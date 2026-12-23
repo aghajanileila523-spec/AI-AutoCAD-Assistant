@@ -179,6 +179,13 @@ class MainWindow(QMainWindow):
             self.status.setPlainText("سند فعال پس از بررسی اتصال تغییر کرده است؛ دوباره اتصال AutoCAD را بررسی کنید.")
             return
 
+        details = connection_details(_app, doc)
+        if details["read_only"]:
+            self.connection_verified = False
+            self.execute_button.setEnabled(False)
+            self.status.setPlainText("نقشه فعال فقط‌خواندنی است؛ برای جلوگیری از اجرای ناموفق صف متوقف شد.")
+            return
+
         if self.drawing_name is None:
             self.drawing_name = doc.Name
         elif doc.Name != self.drawing_name:
