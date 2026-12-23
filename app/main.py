@@ -153,9 +153,11 @@ class MainWindow(QMainWindow):
                 + "\n\nبرای اجرا، اتصال AutoCAD را بررسی کنید و سپس «تأیید و ترسیم» را بزنید."
             )
             self.execute_button.setEnabled(True)
+            self.stop_button.setEnabled(True)
         except Exception as exc:
             self.operation = None
             self.execute_button.setEnabled(False)
+            self.stop_button.setEnabled(False)
             self.status.setPlainText(f"خطا: {exc}")
 
     def check_connection(self):
@@ -190,6 +192,7 @@ class MainWindow(QMainWindow):
                 "نتیجه را در پنجره AutoCAD بررسی کنید. برای عملیات بعدی دوباره پیش‌نمایش بگیرید."
             )
             self.execute_button.setEnabled(False)
+            self.stop_button.setEnabled(False)
             self.operation = None
         except Exception as exc:
             self.status.setPlainText(f"ارسال فرمان ناموفق بود: {exc}")
@@ -197,6 +200,7 @@ class MainWindow(QMainWindow):
     def stop(self):
         self.operation = None
         self.execute_button.setEnabled(False)
+        self.stop_button.setEnabled(False)
         self.status.setPlainText(
             "عملیات بعدی لغو شد. اگر فرمانی قبلاً به AutoCAD ارسال شده باشد، "
             "این دکمه آن فرمان را از راه دور متوقف نمی‌کند؛ در صورت نیاز در خود AutoCAD کلید Esc را بزنید."
