@@ -73,6 +73,18 @@ class PersianCommandParserTests(unittest.TestCase):
             with self.subTest(command=command), self.assertRaises(ValueError):
                 parse_persian_command(command)
 
+    def test_three_point_arc_command(self):
+        op = parse_persian_command("قوس از ۰,۰ از ۵۰,۵۰ تا ۱۰۰,۰")
+        self.assertEqual(op.kind, "arc")
+        self.assertEqual(
+            op.autocad_command(),
+            "_.ARC\n0.000000,0.000000\n50.000000,50.000000\n100.000000,0.000000\n",
+        )
+
+    def test_arc_rejects_collinear_points(self):
+        with self.assertRaises(ValueError):
+            parse_persian_command("قوس از 0,0 از 5,5 تا 10,10")
+
 
 if __name__ == "__main__":
     unittest.main()
