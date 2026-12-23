@@ -97,6 +97,20 @@ class PersianCommandParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_persian_command("اندازه‌گذاری از 10,10 تا 10,10 در 20,20")
 
+    def test_create_layer_command(self):
+        op = parse_persian_command("لایه بساز ARCH_WALLS")
+        self.assertEqual(op.kind, "layer")
+        self.assertEqual(op.text, "ARCH_WALLS")
+        self.assertEqual(
+            op.autocad_command(),
+            "_.-LAYER\n_M\nARCH_WALLS\n\n",
+        )
+
+    def test_layer_name_rejects_command_injection(self):
+        for command in ("لایه بساز ARCH;ERASE", "لایه بساز 123BAD", "لایه بساز A B"):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                parse_persian_command(command)
+
 
 if __name__ == "__main__":
     unittest.main()
