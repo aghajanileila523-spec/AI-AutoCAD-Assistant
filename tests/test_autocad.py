@@ -33,6 +33,18 @@ class AutoCADDiagnosticsTests(unittest.TestCase):
         self.assertEqual(details["name"], "Test.dwg")
         self.assertTrue(details["read_only"])
 
+    def test_unknown_read_only_status_fails_closed(self):
+        class DocumentWithUnknownWriteStatus:
+            Name = "Unknown.dwg"
+            FullName = r"C:\\CAD\\Unknown.dwg"
+
+            @property
+            def ReadOnly(self):
+                raise RuntimeError("COM property unavailable")
+
+        details = connection_details(Mock(Version="24.1s"), DocumentWithUnknownWriteStatus())
+        self.assertTrue(details["read_only"])
+
     def test_connection_rejects_non_windows(self):
         with patch("app.autocad.sys.platform", "linux"):
             with self.assertRaisesRegex(RuntimeError, "فقط روی Windows"):
