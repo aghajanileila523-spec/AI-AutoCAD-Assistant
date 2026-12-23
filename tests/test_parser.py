@@ -40,7 +40,7 @@ class PersianCommandParserTests(unittest.TestCase):
 
     def test_autocad_command_contains_only_numeric_geometry(self):
         op = parse_persian_command("خط از 0,0 تا 10,20")
-        self.assertEqual(op.autocad_command(), "_.LINE\\n0.000000,0.000000\\n10.000000,20.000000\\n\\n")
+        self.assertEqual(op.autocad_command(), "_.LINE\n0.000000,0.000000\n10.000000,20.000000\n\n")
 
 
 if __name__ == "__main__":
