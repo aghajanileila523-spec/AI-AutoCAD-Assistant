@@ -24,6 +24,12 @@ class DrawingOperation:
         if self.kind == "circle":
             x, y, radius = self.values
             return f"_.CIRCLE\n{point(x, y)}\n{radius:.6f}\n"
+        if self.kind == "arc":
+            x1, y1, x2, y2, x3, y3 = self.values
+            return (
+                f"_.ARC\\n{point(x1, y1)}\\n{point(x2, y2)}\\n"
+                f"{point(x3, y3)}\\n"
+            )
         if self.kind == "polyline":
             points = [point(self.values[i], self.values[i + 1])
                       for i in range(0, len(self.values), 2)]
@@ -39,6 +45,18 @@ def parse_persian_command(text: str) -> DrawingOperation:
     numbers = [float(item) for item in re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized)]
     if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in numbers):
         raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
+
+    if re.search(r"قوس|arc", normalized, re.IGNORECASE):
+        if len(numbers) != 6:
+            raise ValueError("نمونه: قوس از 0,0 از 50,50 تا 100,0")
+        x1, y1, x2, y2, x3, y3 = numbers
+        cross = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1)
+        if abs(cross) < 1e-9:
+            raise ValueError("سه نقطهٔ قوس نباید روی یک خط باشند.")
+        return DrawingOperation(
+            "arc", tuple(numbers),
+            f"قوس از ({x1}, {y1}) از ({x2}, {y2}) تا ({x3}, {y3})"
+        )
 
     if re.search(r"چندخطی|polyline", normalized, re.IGNORECASE):
         if len(numbers) < 4 or len(numbers) % 2:
@@ -73,7 +91,7 @@ def parse_persian_command(text: str) -> DrawingOperation:
             raise ValueError("ابتدا و انتهای خط نباید یکسان باشند.")
         return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
 
-    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره» و «چندخطی» پشتیبانی می‌شوند.")
+    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره»، «قوس» و «چندخطی» پشتیبانی می‌شوند.")
 
 
 def parse_persian_commands(text: str, max_operations: int = 50) -> list[DrawingOperation]:
