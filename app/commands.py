@@ -24,6 +24,10 @@ class DrawingOperation:
         if self.kind == "circle":
             x, y, radius = self.values
             return f"_.CIRCLE\n{point(x, y)}\n{radius:.6f}\n"
+        if self.kind == "polyline":
+            points = [point(self.values[i], self.values[i + 1])
+                      for i in range(0, len(self.values), 2)]
+            return "_.PLINE\\n" + "\\n".join(points) + "\\n\\n"
         raise ValueError("عملیات پشتیبانی‌نشده است.")
 
 
@@ -35,6 +39,15 @@ def parse_persian_command(text: str) -> DrawingOperation:
     numbers = [float(item) for item in re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized)]
     if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in numbers):
         raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
+
+    if re.search(r"چندخطی|polyline", normalized, re.IGNORECASE):
+        if len(numbers) < 4 or len(numbers) % 2:
+            raise ValueError("نمونه: چندخطی از 0,0 تا 50,0 تا 50,50")
+        points = list(zip(numbers[::2], numbers[1::2]))
+        if any(points[i] == points[i - 1] for i in range(1, len(points))):
+            raise ValueError("دو نقطهٔ متوالی چندخطی نباید یکسان باشند.")
+        description = "چندخطی با نقاط " + "، ".join(f"({x}, {y})" for x, y in points)
+        return DrawingOperation("polyline", tuple(numbers), description)
 
     if re.search(r"دایره|circle", normalized, re.IGNORECASE):
         if len(numbers) != 3:
@@ -60,7 +73,7 @@ def parse_persian_command(text: str) -> DrawingOperation:
             raise ValueError("ابتدا و انتهای خط نباید یکسان باشند.")
         return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
 
-    raise ValueError("فعلاً فقط «خط»، «مستطیل» و «دایره» پشتیبانی می‌شوند.")
+    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره» و «چندخطی» پشتیبانی می‌شوند.")
 
 
 def parse_persian_commands(text: str, max_operations: int = 50) -> list[DrawingOperation]:
