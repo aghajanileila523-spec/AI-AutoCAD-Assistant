@@ -7,14 +7,32 @@ def get_active_autocad_document():
     """Return the active AutoCAD COM application and document on Windows."""
     if sys.platform != "win32":
         raise RuntimeError("اتصال مستقیم فقط روی Windows پشتیبانی می‌شود.")
+
     try:
         import win32com.client
+    except ImportError as exc:
+        raise RuntimeError(
+            "کتابخانه اتصال ویندوز نصب نیست. در پوشه پروژه install_and_run.bat را اجرا کنید "
+            "تا pywin32 نصب شود."
+        ) from exc
+
+    try:
         app = win32com.client.GetActiveObject("AutoCAD.Application")
-        return app, app.ActiveDocument
     except Exception as exc:
         raise RuntimeError(
-            "AutoCAD باز و آماده نیست. ابتدا AutoCAD 2022 را اجرا و یک نقشه آزمایشی باز کنید."
+            "نمونه فعال AutoCAD پیدا نشد. AutoCAD 2022 را باز کنید، یک نقشه باز کنید "
+            "و دستیار و AutoCAD را با سطح دسترسی یکسان اجرا کنید."
         ) from exc
+
+    try:
+        document = app.ActiveDocument
+    except Exception as exc:
+        raise RuntimeError(
+            "به AutoCAD وصل شدیم، اما سند فعالی در دسترس نیست. یک نقشه را در AutoCAD باز کنید."
+        ) from exc
+    if document is None:
+        raise RuntimeError("به AutoCAD وصل شدیم، اما سند فعالی باز نیست.")
+    return app, document
 
 
 def document_identity(document) -> str:
