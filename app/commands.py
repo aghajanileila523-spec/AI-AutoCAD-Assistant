@@ -28,7 +28,7 @@ class DrawingOperation:
         if self.kind == "layer":
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", self.text):
                 raise ValueError("نام لایه نامعتبر است.")
-            return f"_.-LAYER\\n_M\\n{self.text}\\n\\n"
+            return f"_.-LAYER\n_M\n{self.text}\n\n"
         if self.kind == "dimension":
             x1, y1, x2, y2, dx, dy = self.values
             return (
