@@ -27,8 +27,8 @@ class DrawingOperation:
         if self.kind == "dimension":
             x1, y1, x2, y2, dx, dy = self.values
             return (
-                f"_.DIMLINEAR\\n{point(x1, y1)}\\n{point(x2, y2)}\\n"
-                f"{point(dx, dy)}\\n"
+                f"_.DIMLINEAR\n{point(x1, y1)}\n{point(x2, y2)}\n"
+                f"{point(dx, dy)}\n"
             )
         if self.kind == "arc":
             x1, y1, x2, y2, x3, y3 = self.values
