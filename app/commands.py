@@ -24,6 +24,12 @@ class DrawingOperation:
         if self.kind == "circle":
             x, y, radius = self.values
             return f"_.CIRCLE\n{point(x, y)}\n{radius:.6f}\n"
+        if self.kind == "dimension":
+            x1, y1, x2, y2, dx, dy = self.values
+            return (
+                f"_.DIMLINEAR\\n{point(x1, y1)}\\n{point(x2, y2)}\\n"
+                f"{point(dx, dy)}\\n"
+            )
         if self.kind == "arc":
             x1, y1, x2, y2, x3, y3 = self.values
             return (
@@ -45,6 +51,17 @@ def parse_persian_command(text: str) -> DrawingOperation:
     numbers = [float(item) for item in re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized)]
     if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in numbers):
         raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
+
+    if re.search(r"اندازه.?گذار|dimension|dimlinear", normalized, re.IGNORECASE):
+        if len(numbers) != 6:
+            raise ValueError("نمونه: اندازه‌گذاری از 0,0 تا 100,0 در 50,20")
+        x1, y1, x2, y2, dx, dy = numbers
+        if x1 == x2 and y1 == y2:
+            raise ValueError("دو نقطهٔ اندازه‌گذاری نباید یکسان باشند.")
+        return DrawingOperation(
+            "dimension", tuple(numbers),
+            f"اندازه‌گذاری از ({x1}, {y1}) تا ({x2}, {y2}) با محل نمایش ({dx}, {dy})"
+        )
 
     if re.search(r"قوس|arc", normalized, re.IGNORECASE):
         if len(numbers) != 6:
@@ -91,7 +108,7 @@ def parse_persian_command(text: str) -> DrawingOperation:
             raise ValueError("ابتدا و انتهای خط نباید یکسان باشند.")
         return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
 
-    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره»، «قوس» و «چندخطی» پشتیبانی می‌شوند.")
+    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره»، «قوس»، «چندخطی» و «اندازه‌گذاری» پشتیبانی می‌شوند.")
 
 
 def parse_persian_commands(text: str, max_operations: int = 50) -> list[DrawingOperation]:
