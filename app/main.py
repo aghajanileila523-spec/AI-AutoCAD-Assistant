@@ -170,11 +170,15 @@ class MainWindow(QMainWindow):
         try:
             _app, doc = get_active_autocad_document()
         except Exception as exc:
+            self.connection_verified = False
+            self.verified_document_identity = None
+            self.execute_button.setEnabled(False)
             self.status.setPlainText(str(exc))
             return
 
         if document_identity(doc) != self.verified_document_identity:
             self.connection_verified = False
+            self.verified_document_identity = None
             self.execute_button.setEnabled(False)
             self.status.setPlainText("سند فعال پس از بررسی اتصال تغییر کرده است؛ دوباره اتصال AutoCAD را بررسی کنید.")
             return
