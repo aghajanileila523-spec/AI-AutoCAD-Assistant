@@ -127,7 +127,7 @@ class MainWindow(QMainWindow):
             self.connection_verified = True
             self.verified_document_identity = document_identity(doc)
             details = connection_details(_app, doc)
-            read_only_note = "\nهشدار: نقشه فقط‌خواندنی است؛ اجرای عملیات غیرفعال شد." if details["read_only"] else ""
+            read_only_note = "\nهشدار: نقشه فقط‌خواندنی است یا وضعیت نوشتن آن قابل تشخیص نیست؛ اجرای عملیات غیرفعال شد." if details["read_only"] else ""
             self.status.setPlainText(
                 f"اتصال برقرار است.\nنسخه AutoCAD: {details['version']}\n"
                 f"نقشه فعال: {details['name']}\nمسیر: {details['path']}"
@@ -187,7 +187,7 @@ class MainWindow(QMainWindow):
         if details["read_only"]:
             self.connection_verified = False
             self.execute_button.setEnabled(False)
-            self.status.setPlainText("نقشه فعال فقط‌خواندنی است؛ برای جلوگیری از اجرای ناموفق صف متوقف شد.")
+            self.status.setPlainText("نقشه فعال فقط‌خواندنی است یا وضعیت نوشتن آن نامشخص است؛ صف متوقف شد.")
             return
 
         if self.drawing_name is None:
