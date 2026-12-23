@@ -58,7 +58,7 @@ def parse_persian_command(text: str) -> DrawingOperation:
         raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
 
     layer_match = re.fullmatch(
-        r"\\s*(?:لایه|layer)\\s+(?:بساز|ایجاد\\s+کن|create)\\s+([A-Za-z][A-Za-z0-9_-]{0,31})\\s*",
+        r"\s*(?:لایه|layer)\s+(?:بساز|ایجاد\s+کن|create)\s+([A-Za-z][A-Za-z0-9_-]{0,31})\s*",
         normalized,
         re.IGNORECASE,
     )
