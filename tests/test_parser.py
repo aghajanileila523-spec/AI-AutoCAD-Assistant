@@ -42,6 +42,24 @@ class PersianCommandParserTests(unittest.TestCase):
         op = parse_persian_command("خط از 0,0 تا 10,20")
         self.assertEqual(op.autocad_command(), "_.LINE\n0.000000,0.000000\n10.000000,20.000000\n\n")
 
+    def test_parse_multiple_commands_in_order(self):
+        operations = parse_persian_commands(
+            "خط از ۰,۰ تا ۱۰,۰\\nدایره مرکز ۵,۵ شعاع ۲\\nمستطیل از ۰,۰ تا ۴,۳"
+        )
+        self.assertEqual([op.kind for op in operations], ["line", "circle", "rectangle"])
+
+    def test_batch_reports_invalid_line_number(self):
+        with self.assertRaisesRegex(ValueError, "خط 2"):
+            parse_persian_commands("خط از 0,0 تا 1,1\\nدایره مرکز 0,0 شعاع 0")
+
+    def test_batch_rejects_empty_input(self):
+        with self.assertRaises(ValueError):
+            parse_persian_commands("  \\n")
+
+    def test_batch_limits_operation_count(self):
+        with self.assertRaises(ValueError):
+            parse_persian_commands("\\n".join(["خط از 0,0 تا 1,1"] * 3), max_operations=2)
+
 
 if __name__ == "__main__":
     unittest.main()
