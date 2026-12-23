@@ -51,7 +51,7 @@ class MainWindow(QMainWindow):
             "خط از 0,0 تا 100,0\nمستطیل از 0,0 تا 100,50\n"
             "دایره مرکز 50,50 شعاع 20\nچندخطی از 0,0 تا 50,0 تا 50,50\n"
             "قوس از 0,0 از 50,50 تا 100,0\n"
-            "اندازه‌گذاری از 0,0 تا 100,0 در 50,20"
+            "اندازه‌گذاری از 0,0 تا 100,0 در 50,20\n"\n            "لایه بساز ARCH_WALLS"
         )
         self.command_input.setMaximumHeight(160)
         self.command_input.textChanged.connect(self.invalidate_preview)
