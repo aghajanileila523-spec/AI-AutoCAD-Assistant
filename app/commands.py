@@ -27,8 +27,8 @@ class DrawingOperation:
         if self.kind == "arc":
             x1, y1, x2, y2, x3, y3 = self.values
             return (
-                f"_.ARC\\n{point(x1, y1)}\\n{point(x2, y2)}\\n"
-                f"{point(x3, y3)}\\n"
+                f"_.ARC\n{point(x1, y1)}\n{point(x2, y2)}\n"
+                f"{point(x3, y3)}\n"
             )
         if self.kind == "polyline":
             points = [point(self.values[i], self.values[i + 1])
