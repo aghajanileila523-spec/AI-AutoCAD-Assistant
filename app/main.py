@@ -3,25 +3,13 @@ from __future__ import annotations
 import sys
 
 from app.commands import DrawingOperation, parse_persian_commands
+from app.autocad import connection_details, document_identity, get_active_autocad_document
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
 )
-
-
-def get_active_autocad_document():
-    if sys.platform != "win32":
-        raise RuntimeError("اتصال مستقیم فقط روی Windows پشتیبانی می‌شود.")
-    try:
-        import win32com.client
-        app = win32com.client.GetActiveObject("AutoCAD.Application")
-        return app, app.ActiveDocument
-    except Exception as exc:
-        raise RuntimeError(
-            "AutoCAD باز و آماده نیست. ابتدا AutoCAD 2022 را اجرا و یک نقشه آزمایشی باز کنید."
-        ) from exc
 
 
 class MainWindow(QMainWindow):
@@ -33,7 +21,7 @@ class MainWindow(QMainWindow):
         self.next_operation = 0
         self.drawing_name: str | None = None
         self.connection_verified = False
-        self.verified_document_name: str | None = None
+        self.verified_document_identity: str | None = None
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -100,7 +88,7 @@ class MainWindow(QMainWindow):
             self.next_operation = 0
             self.drawing_name = None
             self.connection_verified = False
-            self.verified_document_name = None
+            self.verified_document_identity = None
             self.execute_button.setEnabled(False)
             self.stop_button.setEnabled(False)
             self.status.setPlainText("متن دستورها تغییر کرد؛ پیش‌نمایش قبلی باطل شد. دوباره صف را بررسی کنید.")
@@ -111,7 +99,7 @@ class MainWindow(QMainWindow):
             self.next_operation = 0
             self.drawing_name = None
             self.connection_verified = False
-            self.verified_document_name = None
+            self.verified_document_identity = None
             lines = [
                 f"{index + 1}. {operation.description}\n"
                 f"فرمان AutoCAD: {operation.autocad_command().rstrip()}"
@@ -137,12 +125,18 @@ class MainWindow(QMainWindow):
         try:
             _app, doc = get_active_autocad_document()
             self.connection_verified = True
-            self.verified_document_name = doc.Name
-            self.status.setPlainText(f"اتصال برقرار است.\nنقشه فعال: {doc.Name}")
-            self.execute_button.setEnabled(bool(self.operations))
+            self.verified_document_identity = document_identity(doc)
+            details = connection_details(_app, doc)
+            read_only_note = "\\nهشدار: نقشه فقط‌خواندنی است؛ اجرای عملیات غیرفعال شد." if details["read_only"] else ""
+            self.status.setPlainText(
+                f"اتصال برقرار است.\\nنسخه AutoCAD: {details['version']}\\n"
+                f"نقشه فعال: {details['name']}\\nمسیر: {details['path']}"
+                f"{read_only_note}"
+            )
+            self.execute_button.setEnabled(bool(self.operations) and not details["read_only"])
         except Exception as exc:
             self.connection_verified = False
-            self.verified_document_name = None
+            self.verified_document_identity = None
             self.status.setPlainText(str(exc))
             self.execute_button.setEnabled(False)
 
@@ -179,7 +173,7 @@ class MainWindow(QMainWindow):
             self.status.setPlainText(str(exc))
             return
 
-        if doc.Name != self.verified_document_name:
+        if document_identity(doc) != self.verified_document_identity:
             self.connection_verified = False
             self.execute_button.setEnabled(False)
             self.status.setPlainText("سند فعال پس از بررسی اتصال تغییر کرده است؛ دوباره اتصال AutoCAD را بررسی کنید.")
@@ -237,7 +231,7 @@ class MainWindow(QMainWindow):
         self.next_operation = 0
         self.drawing_name = None
         self.connection_verified = False
-        self.verified_document_name = None
+        self.verified_document_identity = None
         self.execute_button.setEnabled(False)
         self.stop_button.setEnabled(False)
         self.status.setPlainText(
