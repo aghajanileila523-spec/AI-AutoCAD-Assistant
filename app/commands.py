@@ -10,6 +10,7 @@ class DrawingOperation:
     kind: str
     values: tuple[float, ...]
     description: str
+    text: str = ""
 
     def autocad_command(self) -> str:
         def point(x: float, y: float) -> str:
@@ -24,6 +25,10 @@ class DrawingOperation:
         if self.kind == "circle":
             x, y, radius = self.values
             return f"_.CIRCLE\n{point(x, y)}\n{radius:.6f}\n"
+        if self.kind == "layer":
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", self.text):
+                raise ValueError("نام لایه نامعتبر است.")
+            return f"_.-LAYER\\n_M\\n{self.text}\\n\\n"
         if self.kind == "dimension":
             x1, y1, x2, y2, dx, dy = self.values
             return (
@@ -51,6 +56,15 @@ def parse_persian_command(text: str) -> DrawingOperation:
     numbers = [float(item) for item in re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", normalized)]
     if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in numbers):
         raise ValueError("مختصات باید عددی محدود و حداکثر در بازهٔ یک میلیون باشند.")
+
+    layer_match = re.fullmatch(
+        r"\\s*(?:لایه|layer)\\s+(?:بساز|ایجاد\\s+کن|create)\\s+([A-Za-z][A-Za-z0-9_-]{0,31})\\s*",
+        normalized,
+        re.IGNORECASE,
+    )
+    if layer_match:
+        name = layer_match.group(1)
+        return DrawingOperation("layer", (), f"ساخت و فعال‌کردن لایهٔ {name}", text=name)
 
     if re.search(r"اندازه.?گذار|dimension|dimlinear", normalized, re.IGNORECASE):
         if len(numbers) != 6:
@@ -108,7 +122,7 @@ def parse_persian_command(text: str) -> DrawingOperation:
             raise ValueError("ابتدا و انتهای خط نباید یکسان باشند.")
         return DrawingOperation("line", (x1, y1, x2, y2), f"خط از ({x1}, {y1}) تا ({x2}, {y2})")
 
-    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره»، «قوس»، «چندخطی» و «اندازه‌گذاری» پشتیبانی می‌شوند.")
+    raise ValueError("فعلاً فقط «خط»، «مستطیل»، «دایره»، «قوس»، «چندخطی» و «اندازه‌گذاری» و «ساخت لایه» پشتیبانی می‌شوند.")
 
 
 def parse_persian_commands(text: str, max_operations: int = 50) -> list[DrawingOperation]:
