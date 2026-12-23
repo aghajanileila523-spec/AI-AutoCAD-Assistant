@@ -1,6 +1,6 @@
 import unittest
 
-from app.commands import parse_persian_command
+from app.commands import parse_persian_command, parse_persian_commands
 
 
 class PersianCommandParserTests(unittest.TestCase):
