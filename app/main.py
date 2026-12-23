@@ -32,6 +32,7 @@ class MainWindow(QMainWindow):
         self.operations: list[DrawingOperation] = []
         self.next_operation = 0
         self.drawing_name: str | None = None
+        self.connection_verified = False
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -49,6 +50,7 @@ class MainWindow(QMainWindow):
             "خط از 0,0 تا 100,0\nمستطیل از 0,0 تا 100,50\nدایره مرکز 50,50 شعاع 20"
         )
         self.command_input.setMaximumHeight(160)
+        self.command_input.textChanged.connect(self.invalidate_preview)
         layout.addWidget(self.command_input)
 
         buttons = QHBoxLayout()
@@ -87,11 +89,22 @@ class MainWindow(QMainWindow):
         layout.addWidget(warning)
         self.setCentralWidget(root)
 
+    def invalidate_preview(self):
+        if self.operations:
+            self.operations = []
+            self.next_operation = 0
+            self.drawing_name = None
+            self.connection_verified = False
+            self.execute_button.setEnabled(False)
+            self.stop_button.setEnabled(False)
+            self.status.setPlainText("متن دستورها تغییر کرد؛ پیش‌نمایش قبلی باطل شد. دوباره صف را بررسی کنید.")
+
     def preview(self):
         try:
             self.operations = parse_persian_commands(self.command_input.toPlainText())
             self.next_operation = 0
             self.drawing_name = None
+            self.connection_verified = False
             lines = [
                 f"{index + 1}. {operation.description}"
                 for index, operation in enumerate(self.operations)
@@ -102,7 +115,7 @@ class MainWindow(QMainWindow):
                 + "\n\nبرای شروع، اتصال AutoCAD را بررسی کنید؛ سپس هر بار "
                 "«تأیید و ترسیم مورد بعدی» را بزنید."
             )
-            self.execute_button.setEnabled(True)
+            self.execute_button.setEnabled(False)
             self.stop_button.setEnabled(True)
         except Exception as exc:
             self.operations = []
@@ -115,13 +128,19 @@ class MainWindow(QMainWindow):
     def check_connection(self):
         try:
             _app, doc = get_active_autocad_document()
+            self.connection_verified = True
             self.status.setPlainText(f"اتصال برقرار است.\nنقشه فعال: {doc.Name}")
             self.execute_button.setEnabled(bool(self.operations))
         except Exception as exc:
+            self.connection_verified = False
             self.status.setPlainText(str(exc))
             self.execute_button.setEnabled(False)
 
     def execute_next(self):
+        if not self.connection_verified:
+            self.status.setPlainText("ابتدا اتصال AutoCAD را بررسی کنید.")
+            self.execute_button.setEnabled(False)
+            return
         if self.next_operation >= len(self.operations):
             self.status.setPlainText("همه عملیات صف ارسال شده‌اند.")
             self.execute_button.setEnabled(False)
@@ -201,6 +220,7 @@ class MainWindow(QMainWindow):
         self.operations = []
         self.next_operation = 0
         self.drawing_name = None
+        self.connection_verified = False
         self.execute_button.setEnabled(False)
         self.stop_button.setEnabled(False)
         self.status.setPlainText(
