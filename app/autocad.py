@@ -59,7 +59,8 @@ def connection_details(application, document) -> dict[str, str | bool]:
     try:
         read_only = bool(document.ReadOnly)
     except Exception:
-        read_only = False
+        # Fail closed: never permit drawing if the document's write status is unknown.
+        read_only = True
     return {
         "version": version,
         "name": str(document.Name),
